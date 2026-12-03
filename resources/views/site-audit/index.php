@@ -38,7 +38,15 @@ $startForm = static function (string $label, bool $ghost = false) use ($view, $b
 ?>
 <?= $view->partial('partials/project-header', ['project' => $project, 'active' => 'site-audit']) ?>
 <div class="improve-workspace improve-audit">
-<header class="improve-intro"><div><p class="portfolio-eyebrow">Improve · Site audit</p><h2>Find and prioritize technical issues</h2><p class="muted">Review crawl results, inspect affected pages and compare findings with saved diagnostics. <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/schema') ?>">Structured data generator</a> · <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/snippets') ?>">Snippet preview</a> · <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/title-rewrites') ?>">Titles Google rewrites</a> · <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/orphans') ?>">Orphan pages</a> · <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/prune') ?>">Pages to prune</a> · <a href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/link-strength') ?>">Internal link strength</a></p></div></header>
+<header class="improve-intro"><div><p class="portfolio-eyebrow">Improve · Site audit</p><h2>Find and prioritize technical issues</h2><p class="muted">Review crawl results, inspect affected pages and compare findings with saved diagnostics.</p></div></header>
+<nav class="audit-tools-bar" aria-label="Site audit tools">
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/schema') ?>">Structured data generator</a>
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/snippets') ?>">Snippet preview</a>
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/title-rewrites') ?>">Titles Google rewrites</a>
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/orphans') ?>">Orphan pages</a>
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/prune') ?>">Pages to prune</a>
+    <a class="chip" href="<?= $view->e('/projects/' . $project->publicId . '/site-audit/link-strength') ?>">Internal link strength</a>
+</nav>
 <?php if (!$featureOn): ?>
     <p class="notice notice-warning">Site audits are turned off on this installation. Existing results stay readable.</p>
 <?php endif; ?>
@@ -90,13 +98,13 @@ $startForm = static function (string $label, bool $ghost = false) use ($view, $b
         $scoreDelta = $diff === 0 ? '<span class="delta">no change</span>' : sprintf('<span class="delta %s">%s %+d</span>', $diff > 0 ? 'delta-good' : 'delta-bad', $diff > 0 ? '▲' : '▼', $diff);
     }
     ?>
-<?php if ($type === null): ?><?php $issueBars=[]; foreach($counts as $issueKey=>$issueCount)if($issueCount>0 && IssueType::tryFrom($issueKey)!==null)$issueBars[]=['label'=>IssueType::from($issueKey)->label(),'value'=>$issueCount]; usort($issueBars,static fn($a,$b): int=>$b['value'] <=> $a['value']); ?>
+<?php if ($type === null): ?><?php $issueBars=[]; foreach($counts as $issueKey=>$issueCount)if($issueCount>0 && ($issueCase=IssueType::tryFrom($issueKey))!==null)$issueBars[]=['label'=>$issueCase->label(),'value'=>$issueCount,'tone'=>$issueCase->severity()]; usort($issueBars,static fn($a,$b): int=>$b['value'] <=> $a['value']); ?>
 <?= $view->partial('partials/insight-bars',['title'=>'Most frequent audit findings','eyebrow'=>'Crawl priorities','note'=>'Five most frequent issue types in this audit. A page can have several findings; these are occurrence counts.','bars'=>array_slice($issueBars,0,5)]) ?><?php endif; ?>
     <div class="kpis">
-        <div class="kpi"><p class="kpi-label">Health score</p><p class="kpi-value"><?= $audit->healthScore !== null ? $view->e($audit->healthScore) . '<span class="muted small"> / 100</span>' : '—' ?></p><p class="kpi-note"><?= $scoreDelta !== '' ? $scoreDelta . ' since ' . $view->e(substr((string) $previous?->createdAt, 0, 10)) : 'Share of pages without errors and warnings' ?></p></div>
-        <div class="kpi"><p class="kpi-label">Pages checked</p><p class="kpi-value"><?= $view->e(number_format($audit->pagesCrawled)) ?></p><p class="kpi-note"><?= $audit->pagesFound >= $audit->maxPages ? 'Page limit reached (' . $view->e($audit->maxPages) . ')' : 'All pages found in the sitemap and by following links' ?></p></div>
-        <div class="kpi"><p class="kpi-label">Errors</p><p class="kpi-value"><?= $view->e(number_format($audit->errors)) ?></p><p class="kpi-note">Broken, failing or untitled pages</p></div>
-        <div class="kpi"><p class="kpi-label">Warnings</p><p class="kpi-value"><?= $view->e(number_format($audit->warnings)) ?></p><p class="kpi-note"><?= $view->e(number_format($audit->notices)) ?> notices</p></div>
+        <div class="kpi" data-tone="<?= $audit->healthScore === null ? 'info' : ($audit->healthScore >= 80 ? 'good' : ($audit->healthScore >= 50 ? 'warning' : 'danger')) ?>"><p class="kpi-label">Health score</p><p class="kpi-value"><?= $audit->healthScore !== null ? $view->e($audit->healthScore) . '<span class="muted small"> / 100</span>' : '—' ?></p><p class="kpi-note"><?= $scoreDelta !== '' ? $scoreDelta . ' since ' . $view->e(substr((string) $previous?->createdAt, 0, 10)) : 'Share of pages without errors and warnings' ?></p></div>
+        <div class="kpi" data-tone="info"><p class="kpi-label">Pages checked</p><p class="kpi-value"><?= $view->e(number_format($audit->pagesCrawled)) ?></p><p class="kpi-note"><?= $audit->pagesFound >= $audit->maxPages ? 'Page limit reached (' . $view->e($audit->maxPages) . ')' : 'All pages found in the sitemap and by following links' ?></p></div>
+        <div class="kpi" data-tone="<?= $audit->errors > 0 ? 'danger' : 'good' ?>"><p class="kpi-label">Errors</p><p class="kpi-value"><?= $view->e(number_format($audit->errors)) ?></p><p class="kpi-note">Broken, failing or untitled pages</p></div>
+        <div class="kpi" data-tone="<?= $audit->warnings > 0 ? 'warning' : 'muted' ?>"><p class="kpi-label">Warnings</p><p class="kpi-value"><?= $view->e(number_format($audit->warnings)) ?></p><p class="kpi-note"><?= $view->e(number_format($audit->notices)) ?> notices</p></div>
     </div>
 
     <section class="card">

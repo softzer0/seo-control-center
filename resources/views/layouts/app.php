@@ -76,8 +76,9 @@ $initials = static function (string $name): string {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#010409">
     <title><?= $view->e($title ?? $appName) ?> · <?= $view->e($appName) ?></title>
-    <script nonce="<?= $view->nonce() ?>">try { var t = localStorage.getItem('scc-theme'); if (t === 'light' || t === 'dark') { document.documentElement.dataset.theme = t; } } catch (e) {}</script>
+    <script nonce="<?= $view->nonce() ?>">try { var t = localStorage.getItem('scc-theme'); if (t === 'light' || t === 'dark') { document.documentElement.dataset.theme = t; var cs = document.querySelector('meta[name="color-scheme"]'); if (cs) cs.content = t; var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = t === 'light' ? '#f6f8fa' : '#010409'; } } catch (e) {}</script>
     <?php if ($branding->hasLogo()): ?><link rel="icon" href="<?= $view->e($branding->logoUrl()) ?>"><?php else: ?><link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml"><?php endif; ?>
     <link rel="stylesheet" href="/assets/css/app.css?v=<?= $view->e($assetVersion ?? '0') ?>">
     <link rel="stylesheet" href="/assets/css/workspace-ui.css?v=<?= $view->e($assetVersion ?? '0') ?>">
@@ -152,8 +153,9 @@ $initials = static function (string $name): string {
                     <?php endforeach; ?>
                 </nav>
                 <div class="topbar-user">
+                    <button type="button" class="quick-jump-trigger" data-quick-jump-open aria-label="Quick jump (Ctrl+K)" title="Quick jump (Ctrl+K / Cmd+K)"><?= $view->icon('search') ?><span>Jump to…</span><kbd aria-hidden="true">⌘K</kbd></button>
                     <?= $widget(SeoControlCenter\Core\View\LayoutWidgets::TOPBAR) ?>
-                    <button type="button" class="icon-button" data-theme-toggle aria-label="Switch between dark and light mode" title="Dark / light mode"><?= $view->icon('sun') ?></button>
+                    <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="Switch between dark and light mode" title="Dark / light mode"><span class="theme-icon-dark" aria-hidden="true"><?= $view->icon('sun') ?></span><span class="theme-icon-light" aria-hidden="true"><?= $view->icon('moon') ?></span></button>
                 </div>
             </header>
             <main class="content<?= preg_match('#^/projects/[^/]+/(pages|keywords|rankings|competitors|content-briefs|site-audit|page-monitoring|backlinks|web-vitals|indexing|ai-visibility|local)(/|$)#', $path) === 1 ? ' module-workspace' : '' ?><?= $settingsWorkspace ? ' settings-workspace' : '' ?><?= $settingsWorkspace || preg_match('#^/account(/|$)|^/(projects|workspaces)/new$|^/projects/[^/]+/(edit|reports|annotations|search-console|indexnow|bing)$#', $path) === 1 ? ' page-columns' : '' ?>" id="content" tabindex="-1">
@@ -178,6 +180,15 @@ $initials = static function (string $name): string {
         </div>
     </div>
     <?= $widget(SeoControlCenter\Core\View\LayoutWidgets::FLOATING) ?>
+    <dialog class="quick-jump-dialog" data-quick-jump closedby="any" aria-label="Quick jump">
+        <div class="quick-jump-head">
+            <?= $view->icon('search') ?>
+            <label for="quick-jump-input" class="visually-hidden">Jump to any section</label>
+            <input id="quick-jump-input" type="search" autocomplete="off" spellcheck="false" placeholder="Jump to any section, report or tool…" data-quick-jump-input>
+            <form method="dialog"><button type="submit" class="quick-jump-close" data-quick-jump-close aria-label="Close quick jump">Esc</button></form>
+        </div>
+        <ul class="quick-jump-list" role="listbox" data-quick-jump-list></ul>
+    </dialog>
     <script type="module" src="/assets/js/app.js?v=<?= $view->e($assetVersion ?? '0') ?>"></script>
 <?php elseif ($wide ?? false): ?>
     <?php /* A wide page for visitors without an account, such as a read-only client report (1.3.0). */ ?>
