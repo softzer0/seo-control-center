@@ -1355,9 +1355,14 @@ jobs:
             if [ "$snap" -eq 2 ]; then
               printf '::warning::The disk that holds %s has less than 1 GiB or 10%% free, so OpsCrew takes no snapshot of the data this time, and a rollback can'\''t restore it to this moment. Free some space, or keep fewer snapshots (deploy.keepSnapshots in opscrew/plan.yaml).\n' "$APPS_DIR"/seocc
             fi
-            if [ "$snap" -eq 0 ]; then
-              echo 'OpsCrew took a snapshot of the data before this release: a rollback to the previous version can restore it.'
+            if [ "$snap" -ne 0 ]; then
+              echo '::error::SEOcc requires a database snapshot before migrations. The release stopped.'
+              exit 1
             fi
+            echo 'OpsCrew took a snapshot of the data before this release: a rollback to the previous version can restore it.'
+            edge exec -T kamal-proxy kamal-proxy pause seocc --drain-timeout 30s --max-pause 10m < /dev/null
+            trap 'edge exec -T kamal-proxy kamal-proxy resume seocc < /dev/null > /dev/null 2>&1 || true; docker logout ghcr.io > /dev/null 2>&1' EXIT
+            docker compose run --rm --no-deps -T --entrypoint php app /app/bin/container-release.php < /dev/null
           fi
           for service in cron; do
             if [ -n "$(docker compose ps -q "$service")" ]; then echo "$service"; fi

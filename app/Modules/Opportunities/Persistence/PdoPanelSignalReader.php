@@ -79,7 +79,7 @@ final readonly class PdoPanelSignalReader implements PanelSignalReader
                     }
                 }
                 $inspections[] = ['url' => $record->url, 'verdict' => $record->result->verdict, 'coverage' => $record->result->coverage, 'date' => $record->checkedAt, 'lost' => isset($lost[$record->url]), 'former_clicks' => $former[$record->url] ?? null,
-                    'google_canonical' => $record->result->googleCanonical, 'user_canonical' => $record->result->userCanonical, 'canonical_mismatch' => $record->result->canonicalMismatch(), 'rich_errors' => $richErrors];
+                    'google_canonical' => $record->result->googleCanonical, 'user_canonical' => $record->result->userCanonical, 'canonical_mismatch' => $record->canonicalMismatch(), 'rich_errors' => $richErrors];
             }
             $coverage['indexing'] = SignalCoverage::at($dates !== [] ? max($dates) : null, $now, 14);
         }
@@ -119,8 +119,8 @@ final readonly class PdoPanelSignalReader implements PanelSignalReader
         if ($audit !== null) {
             $rows = $this->db->fetchAll("SELECT i.type, SUM(g.sessions) AS sessions, SUM(g.conversions) AS conversions, SUM(g.revenue) AS revenue
                 FROM (SELECT DISTINCT type, page_id FROM site_audit_issues WHERE audit_id = ?) i JOIN site_audit_pages p ON p.id = i.page_id AND p.audit_id = ?
-                LEFT JOIN (SELECT TRIM(TRAILING '/' FROM SUBSTRING_INDEX(CASE WHEN url LIKE 'http%://%' THEN SUBSTRING(url, LOCATE('/', url, LOCATE('//', url) + 2)) ELSE url END, '?', 1)) AS path, SUM(sessions) AS sessions, SUM(conversions) AS conversions, SUM(revenue) AS revenue
-                    FROM ga4_landing_pages WHERE project_id = ? AND date BETWEEN ? AND ? GROUP BY path) g
+                LEFT JOIN (SELECT TRIM(TRAILING '/' FROM SUBSTRING_INDEX(CASE WHEN pg.url LIKE 'http%://%' THEN SUBSTRING(pg.url, LOCATE('/', pg.url, LOCATE('//', pg.url) + 2)) ELSE pg.url END, '?', 1)) AS path, SUM(g.sessions) AS sessions, SUM(g.conversions) AS conversions, SUM(g.revenue) AS revenue
+                    FROM ga4_landing_pages g JOIN pages pg ON pg.id = g.page_id WHERE g.project_id = ? AND g.date BETWEEN ? AND ? GROUP BY path) g
                 ON BINARY g.path = BINARY TRIM(TRAILING '/' FROM SUBSTRING_INDEX(SUBSTRING(p.url, LOCATE('/', p.url, LOCATE('//', p.url) + 2)), '?', 1)) GROUP BY i.type", [(int) $audit['id'], (int) $audit['id'], $projectId, $range->fromString(), $range->toString()]);
             foreach ($rows as $r) {
                 $type = (string) $r['type'];
