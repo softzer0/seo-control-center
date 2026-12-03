@@ -45,7 +45,7 @@ final class BotLogPersistenceTest extends FullStackTestCase
         self::assertSame('2026-11-03 00:00:00', $saved->lastSeen);
 
         $totals = $repo->botTotals($import->id);
-        self::assertSame(['hits' => 11, 'paths' => 3, 'ok' => 8, 'redirects' => 0, 'client_errors' => 3, 'server_errors' => 0, 'with_query' => 2, 'verified' => 7], $totals['googlebot']);
+        self::assertSame(['hits' => 11, 'paths' => 3, 'ok' => 8, 'redirects' => 0, 'client_errors' => 3, 'server_errors' => 0, 'with_query' => 2, 'forbidden' => 0, 'throttled' => 0, 'verified' => 7], $totals['googlebot']);
         self::assertSame(1, $totals['bingbot']['redirects']);
         self::assertNull($totals['bingbot']['verified']);
         self::assertSame(['googlebot'], $saved->verifiedBots);
