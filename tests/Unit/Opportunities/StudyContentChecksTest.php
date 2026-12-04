@@ -51,11 +51,14 @@ final class StudyContentChecksTest extends TestCase
             $this->page(5, '/blog/tag/feeding', ['CollectionPage'], 'website'),
             $this->page(6, '/about', ['WebPage'], 'website'),
             $this->page(7, '/seeds/legacy', null, 'product'),
+            $this->page(8, '/blog/editor/5/', ['Organization', 'WebSite', 'ProfilePage', 'Person'], 'profile'),
+            $this->page(9, '/blog/editor/interview', ['ProfilePage'], 'article'),
         ]);
         self::assertSame([
             1 => 'Marked as a product (og:type) but its markup is only BreadcrumbList, Organization; add Product markup with price and availability',
             2 => 'An article (by its address) whose markup is only WebPage, BreadcrumbList; add Article or BlogPosting markup with author and dates',
-        ], $found['missing_content_markup'] ?? null, 'Marked-up products and articles, archives, other pages and unknown markup are not reported.');
+            9 => 'An article (og:type article) whose markup is only ProfilePage; add Article or BlogPosting markup with author and dates',
+        ], $found['missing_content_markup'] ?? null);
         self::assertArrayNotHasKey('missing_structured_data', $found, 'pages with some markup keep the older notice quiet');
     }
 

@@ -553,7 +553,9 @@ final class IssueDetector
         if (in_array($page->ogType, ['product', 'og:product', 'product.item', 'product.group'], true) && array_intersect($types, AuditPage::PRODUCT_TYPES) === []) {
             return sprintf('Marked as a product (og:type) but its markup is only %s; add Product markup with price and availability', $has);
         }
-        $article = $page->ogType === 'article' || \SeoControlCenter\Domain\Opportunities\Rules\ContentRefreshRule::article($page->url);
+        // A profile inside a blog can look like an article by URL alone.
+        $article = $page->ogType === 'article' || (!in_array('ProfilePage', $types, true)
+            && \SeoControlCenter\Domain\Opportunities\Rules\ContentRefreshRule::article($page->url));
         if ($article && array_intersect($types, AuditPage::ARTICLE_TYPES) === [] && array_intersect($types, [...AuditPage::PRODUCT_TYPES, ...AuditPage::CATEGORY_TYPES]) === []) {
             return sprintf('An article (%s) whose markup is only %s; add Article or BlogPosting markup with author and dates', $page->ogType === 'article' ? 'og:type article' : 'by its address', $has);
         }
