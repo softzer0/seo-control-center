@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **Site audit:** Respect `ProfilePage` structured data when a profile's URL resembles a blog article. Pages explicitly marked `og:type=article` are still checked for article markup.
+
 ## [2.0.0] — 2026-12-03 — Dark & light mode polish, modern web APIs, and database storage retention
 
 - **Dark & light mode contrast, active states & theme sync (#54, #52).** Fixed the Light Mode `Ask AI` topbar contrast regression (`1.14:1` → `>= 4.5:1`), raised Light Mode contrast on all opportunity badges and disabled pagination buttons above WCAG AA, strengthened Dark & Light Mode active states and SVG forecast/band visibility, synced `<meta name="color-scheme">` and `<meta name="theme-color">` before first paint and across tabs (`storage` event), and swapped the topbar toggle icon between Sun and Moon.
