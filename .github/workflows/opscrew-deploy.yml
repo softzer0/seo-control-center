@@ -1493,6 +1493,33 @@ jobs:
           done
           echo "::error::The new version did not answer at $URL."
           exit 1
+      - name: Delete this app's unused images on the server
+        # Each deploy pulls a new image by digest and nothing else removes the old ones, so they fill
+        # the server's disk. Keep the running image and the newest other one (the rollback's), delete
+        # only this app's own unused images (other apps share the server), never with -f, and never
+        # fail the deploy over it.
+        if: success() && steps.health.outcome == 'success'
+        continue-on-error: true
+        env:
+          HOST: ${{ secrets.OPSCREW_HOST }}
+          IMAGE: ${{ needs.build.outputs.image || needs.verify.outputs.image }}
+        run: |
+          set -uo pipefail
+          ssh_opts=(-i ~/.ssh/opscrew -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20)
+          repo="${IMAGE%@*}"
+          ssh "${ssh_opts[@]}" "deploy@${HOST}" sh -s -- "$repo" <<'REMOTE' || echo "::warning::Could not delete this app's old images on the server; the deploy itself succeeded."
+          repo="$1"
+          echo "Disk before: $(df -h / | awk 'NR == 2 { print $3 " used of " $2 " (" $5 ")" }')"
+          used="$(docker ps -a --format '{{.Image}}' | xargs -r docker image inspect --format '{{.Id}}' 2>/dev/null | sort -u)"
+          kept=0; removed=0
+          for id in $(docker images --no-trunc --format '{{.CreatedAt}}|{{.ID}}' "$repo" | sort -r | cut -d'|' -f2 | awk '!seen[$0]++'); do
+            if printf '%s\n' "$used" | grep -qxF "$id"; then continue; fi
+            if [ "$kept" -lt 1 ]; then kept=$((kept + 1)); continue; fi
+            docker rmi "$id" > /dev/null 2>&1 && removed=$((removed + 1))
+          done
+          echo "Deleted $removed unused image(s) of $repo on the server."
+          echo "Disk after: $(df -h / | awk 'NR == 2 { print $3 " used of " $2 " (" $5 ")" }')"
+          REMOTE
       - name: Say what the rollback went back to
         if: inputs.rollback
         env:
