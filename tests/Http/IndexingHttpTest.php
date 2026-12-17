@@ -196,7 +196,7 @@ final class IndexingHttpTest extends TestCase
         self::assertNull($service->saved($s->acmeProject, 'https://shop.acme.test/page-0')?->result);
         $limiter = $s->container->make(RateLimiter::class);
         for ($i = 0; $i < 1000; ++$i) {
-            $limiter->hit('inspection.daily:' . $s->container->make(Clock::class)->now()->format('Y-m-d'), 1000, 86400);
+            $limiter->hit('inspection.daily:ws:' . $s->acme->id . ':' . $s->container->make(Clock::class)->now()->format('Y-m-d'), 1000, 86400);
         }
         try {
             $service->run($s->acmeProject->id, $s->acme->id, $s->acmeProject->publicId, $binding, 'https://shop.acme.test/page-0', Uuid::v7());
